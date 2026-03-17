@@ -270,9 +270,6 @@ class QueryOptimizer(object):
         if source:
             if not is_iterable(source):
                 source = (source,)
-            target += [
-                source_item for source_item in source if source_item not in target
-            ]
 
     def _get_name_from_resolver(self, resolver):
         optimization_hints = self._get_optimization_hints(resolver)
@@ -373,7 +370,6 @@ class QueryOptimizerStore:
 
     def prefetch_related(self, name, store, queryset):
         if store.select_list or store.only_list:
-            queryset = store.optimize_queryset(queryset)
             self.prefetch_list.append(Prefetch(name, queryset=queryset))
         elif store.prefetch_list:
             for prefetch in store.prefetch_list:
