@@ -236,35 +236,66 @@ class QueryOptimizer(object):
             return GenericScalar.parse_literal(value)
 
     def _optimize_field_by_hints(self, store, selection, field_def, parent_type):
-        optimization_hints = self._get_optimization_hints(field_def.resolve)
+        """Optimize field based on optimization hints attached to the resolver."""
+        resolver = field_def.resolve
+        optimization_hints = self._get_optimization_hints(resolver)
+    
         if not optimization_hints:
             return False
-        info = self._create_resolve_info(
-            selection.name.value,
-            (selection,),
-            self._get_type(field_def),
-            parent_type,
-        )
-
-        args = []
-        for arg in selection.arguments:
-            args.append(self._get_value(info, arg.value))
-        args = tuple(args)
-
-        self._add_optimization_hints(
-            optimization_hints.select_related(info, *args),
-            store.select_list,
-        )
-        self._add_optimization_hints(
-            optimization_hints.prefetch_related(info, *args),
-            store.prefetch_list,
-        )
-        if store.only_list is not None:
-            self._add_optimization_hints(
-                optimization_hints.only(info, *args),
-                store.only_list,
-            )
-        return True
+    
+        # Check if there are any optimization directives in the hints
+        # Common hints: only, select_related, prefetch_related
+        optimized = False
+    
+        # Handle 'only' hint - specify which fields to include
+        if hasattr(optimization_hints, 'only'):
+            only_fields = optimization_hints.only
+            if only_fields:
+                if not is_iterable(only_fields):
+                    only_fields = (only_fields,)
+                for field in only_fields:
+                    store.only(field)
+                optimized = True
+    
+        # Handle 'select_related' hint - for foreign key / one-to-one relations
+        if hasattr(optimization_hints, 'select_related'):
+            select_related_fields = optimization_hints.select_related
+            if select_related_fields:
+                if not is_iterable(select_related_fields):
+                    select_related_fields = (select_related_fields,)
+                for field in select_related_fields:
+                    # Create a store for the select_related field
+                    field_store = self._optimize_gql_selections(
+                        self._get_type(field_def),
+                        selection,
+                    )
+                    store.select_related(field, field_store)
+                optimized = True
+    
+        # Handle 'prefetch_related' hint - for reverse relations / many-to-many
+        if hasattr(optimization_hints, 'prefetch_related'):
+            prefetch_related_fields = optimization_hints.prefetch_related
+            if prefetch_related_fields:
+                if not is_iterable(prefetch_related_fields):
+                    prefetch_related_fields = (prefetch_related_fields,)
+                for field in prefetch_related_fields:
+                    # Get the related model for the prefetch
+                    model = getattr(parent_type.graphene_type._meta, 'model', None)
+                    if model:
+                        try:
+                            model_field = self._get_model_field_from_name(model, field)
+                            if model_field:
+                                related_queryset = model_field.related_model.objects.all()
+                                field_store = self._optimize_gql_selections(
+                                    self._get_type(field_def),
+                                    selection,
+                                )
+                                store.prefetch_related(field, field_store, related_queryset)
+                                optimized = True
+                        except (AttributeError, FieldDoesNotExist):
+                            pass
+    
+        return optimized
 
     def _add_optimization_hints(self, source, target):
         if source:
