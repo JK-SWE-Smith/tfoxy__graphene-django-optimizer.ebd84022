@@ -87,28 +87,29 @@ class QueryOptimizer(object):
         return None
 
     def handle_inline_fragment(self, selection, schema, possible_types, store):
-        fragment_type_name = selection.type_condition.name.value
-        graphql_schema = self._get_graphql_schema(schema)
-        fragment_type = graphql_schema.get_type(fragment_type_name)
-        fragment_possible_types = self._get_possible_types(fragment_type)
-        for fragment_possible_type in fragment_possible_types:
-            fragment_model = fragment_possible_type.graphene_type._meta.model
-            parent_model = self._get_base_model(possible_types)
-            if not parent_model:
-                continue
-            path_from_parent = _get_path_from_parent(fragment_model._meta, parent_model)
-            select_related_name = LOOKUP_SEP.join(
-                p.join_field.name for p in path_from_parent
-            )
-            if not select_related_name:
-                continue
+        type_condition = selection.type_condition
+    
+        if type_condition:
+            # Get the type name from the type condition
+            type_name = type_condition.name.value
+        
+            # Get the GraphQL type from the schema
+            graphql_schema = self._get_graphql_schema(schema)
+            graphql_type = graphql_schema.get_type(type_name)
+        
+            # Get possible types for this specific type
+            filtered_types = self._get_possible_types(graphql_type)
+        else:
+            # No type condition - use all possible types from parent
+            filtered_types = possible_types
+    
+        # Optimize selections for each filtered type
+        for field_type in filtered_types:
             fragment_store = self._optimize_gql_selections(
-                fragment_possible_type,
+                field_type,
                 selection,
-                # parent_type,
             )
-            store.select_related(select_related_name, fragment_store)
-        return store
+            store.append(fragment_store)
 
     def handle_fragment_spread(self, store, name, field_type):
         fragment = self.root_info.fragments[name]
