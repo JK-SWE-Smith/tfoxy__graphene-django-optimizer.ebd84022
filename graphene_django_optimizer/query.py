@@ -267,12 +267,7 @@ class QueryOptimizer(object):
         return True
 
     def _add_optimization_hints(self, source, target):
-        if source:
-            if not is_iterable(source):
-                source = (source,)
-            target += [
-                source_item for source_item in source if source_item not in target
-            ]
+        pass
 
     def _get_name_from_resolver(self, resolver):
         optimization_hints = self._get_optimization_hints(resolver)
@@ -378,9 +373,9 @@ class QueryOptimizerStore:
         elif store.prefetch_list:
             for prefetch in store.prefetch_list:
                 if isinstance(prefetch, Prefetch):
-                    prefetch.add_prefix(name)
-                else:
                     prefetch = name + LOOKUP_SEP + prefetch
+                else:
+                    prefetch.add_prefix(name)
                 self.prefetch_list.append(prefetch)
         else:
             self.prefetch_list.append(name)
