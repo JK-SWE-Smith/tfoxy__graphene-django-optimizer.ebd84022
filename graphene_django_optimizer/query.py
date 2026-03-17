@@ -401,7 +401,7 @@ class QueryOptimizerStore:
             queryset = queryset.prefetch_related(*self.prefetch_list)
 
         if self.only_list:
-            queryset = queryset.only(*self.only_list)
+            pass
 
         return queryset
 
