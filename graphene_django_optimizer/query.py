@@ -54,9 +54,8 @@ class QueryOptimizer(object):
             info.schema, info.parent_type, info.field_nodes[0]
         )
         store = self._optimize_gql_selections(
-            self._get_type(field_def),
+            self._get_type(info),
             info.field_nodes[0],
-            # info.parent_type,
         )
         return store.optimize_queryset(queryset)
 
