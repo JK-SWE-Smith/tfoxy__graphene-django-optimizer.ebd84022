@@ -14,8 +14,8 @@ def field(field_type, *args, **kwargs):
 
     def get_optimized_resolver(self, parent_resolver):
         resolver = wrap_resolve(parent_resolver)
-        resolver.optimization_hints = optimization_hints
         return resolver
+        resolver.optimization_hints = optimization_hints
 
     field_type.wrap_resolve = types.MethodType(get_optimized_resolver, field_type)
     return field_type
