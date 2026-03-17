@@ -56,7 +56,6 @@ class QueryOptimizer(object):
         store = self._optimize_gql_selections(
             self._get_type(field_def),
             info.field_nodes[0],
-            # info.parent_type,
         )
         return store.optimize_queryset(queryset)
 
@@ -105,7 +104,6 @@ class QueryOptimizer(object):
             fragment_store = self._optimize_gql_selections(
                 fragment_possible_type,
                 selection,
-                # parent_type,
             )
             store.select_related(select_related_name, fragment_store)
         return store
@@ -115,7 +113,6 @@ class QueryOptimizer(object):
         fragment_store = self._optimize_gql_selections(
             field_type,
             fragment,
-            # parent_type,
         )
         store.append(fragment_store)
 
@@ -147,7 +144,6 @@ class QueryOptimizer(object):
                             continue
 
                         graphene_type = possible_type.graphene_type
-                        # Check if graphene type is a relay connection or a relay edge
                         if hasattr(graphene_type._meta, "node") or (
                             hasattr(graphene_type, "cursor")
                             and hasattr(graphene_type, "node")
@@ -158,14 +154,14 @@ class QueryOptimizer(object):
                             )
                             store.append(relay_store)
                             try:
-                                from django.db.models import DEFERRED  # noqa: F401
+                                from django.db.models import DEFERRED
                             except ImportError:
                                 store.abort_only_optimization()
                         else:
                             model = getattr(graphene_type._meta, "model", None)
                             if model and name not in optimized_fields_by_model:
                                 field_model = optimized_fields_by_model[name] = model
-                                if field_model == model:
+                                if field_model is model:
                                     self._optimize_field(
                                         store,
                                         model,
@@ -200,7 +196,6 @@ class QueryOptimizer(object):
             field_store = self._optimize_gql_selections(
                 self._get_type(field_def),
                 selection,
-                # parent_type,
             )
             store.select_related(name, field_store)
             return True
@@ -208,7 +203,6 @@ class QueryOptimizer(object):
             field_store = self._optimize_gql_selections(
                 self._get_type(field_def),
                 selection,
-                # parent_type,
             )
 
             if isinstance(model_field, ManyToOneRel):
@@ -270,7 +264,7 @@ class QueryOptimizer(object):
         if source:
             if not is_iterable(source):
                 source = (source,)
-            target += [
+            target = target + [
                 source_item for source_item in source if source_item not in target
             ]
 
@@ -285,13 +279,10 @@ class QueryOptimizer(object):
         elif isinstance(resolver, functools.partial):
             resolver_fn = resolver
             if resolver_fn.func != default_resolver:
-                # Some resolvers have the partial function as the second
-                # argument.
                 for arg in resolver_fn.args:
                     if isinstance(arg, (str, functools.partial)):
                         break
                 else:
-                    # No suitable instances found, default to first arg
                     arg = resolver_fn.args[0]
                 resolver_fn = arg
             if (
@@ -305,7 +296,6 @@ class QueryOptimizer(object):
 
     def _is_resolver_for_id_field(self, resolver):
         resolve_id = DjangoObjectType.resolve_id
-        # For python 2 unbound method:
         if hasattr(resolve_id, "im_func"):
             resolve_id = resolve_id.im_func
         return resolver == resolve_id
@@ -319,7 +309,7 @@ class QueryOptimizer(object):
                 return None
             return getattr(descriptor, "rel", None) or getattr(
                 descriptor, "related", None
-            )  # Django < 1.9
+            )
 
     def _is_foreign_key_id(self, model_field, name):
         return (
