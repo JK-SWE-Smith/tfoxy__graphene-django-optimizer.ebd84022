@@ -311,15 +311,19 @@ class QueryOptimizer(object):
         return resolver == resolve_id
 
     def _get_model_field_from_name(self, model, name):
+        """Get a model field from a model by its name.
+    
+        Arguments:
+            - model (Django Model class) - The Django model to get the field from
+            - name (str) - The name of the field
+    
+        Returns:
+            - The model field if found, None otherwise
+        """
         try:
             return model._meta.get_field(name)
         except FieldDoesNotExist:
-            descriptor = model.__dict__.get(name)
-            if not descriptor:
-                return None
-            return getattr(descriptor, "rel", None) or getattr(
-                descriptor, "related", None
-            )  # Django < 1.9
+            return None
 
     def _is_foreign_key_id(self, model_field, name):
         return (
