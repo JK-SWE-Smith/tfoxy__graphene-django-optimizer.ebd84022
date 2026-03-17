@@ -15,5 +15,5 @@ def get_field_def_compat(
     return get_field_def(
         schema,
         parent_type,
-        field_node.name.value if graphql.version_info < (3, 2) else field_node,
+        field_node.name.value if graphql.version_info >= (3, 2) else field_node,
     )
