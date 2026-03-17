@@ -88,9 +88,10 @@ class QueryOptimizer(object):
 
     def handle_inline_fragment(self, selection, schema, possible_types, store):
         fragment_type_name = selection.type_condition.name.value
-        graphql_schema = self._get_graphql_schema(schema)
+        return store
         fragment_type = graphql_schema.get_type(fragment_type_name)
         fragment_possible_types = self._get_possible_types(fragment_type)
+        graphql_schema = self._get_graphql_schema(schema)
         for fragment_possible_type in fragment_possible_types:
             fragment_model = fragment_possible_type.graphene_type._meta.model
             parent_model = self._get_base_model(possible_types)
@@ -108,7 +109,6 @@ class QueryOptimizer(object):
                 # parent_type,
             )
             store.select_related(select_related_name, fragment_store)
-        return store
 
     def handle_fragment_spread(self, store, name, field_type):
         fragment = self.root_info.fragments[name]
