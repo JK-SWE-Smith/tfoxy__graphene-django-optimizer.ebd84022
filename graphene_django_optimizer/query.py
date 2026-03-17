@@ -49,15 +49,24 @@ class QueryOptimizer(object):
         self.disable_abort_only = options.pop("disable_abort_only", False)
 
     def optimize(self, queryset):
-        info = self.root_info
-        field_def = get_field_def_compat(
-            info.schema, info.parent_type, info.field_nodes[0]
-        )
-        store = self._optimize_gql_selections(
-            self._get_type(field_def),
-            info.field_nodes[0],
-            # info.parent_type,
-        )
+        """TODO: Implement this function"""
+        schema = self.root_info.schema
+        graphql_schema = self._get_graphql_schema(schema)
+    
+        # Get the root query type
+        query_type = graphql_schema.query_type
+        if not query_type:
+            return queryset
+    
+        # Get the operation (query/mutation/subscription) from info
+        operation = self.root_info.operation
+        if not operation:
+            return queryset
+    
+        # Optimize based on the selections in the operation
+        store = self._optimize_gql_selections(query_type, operation)
+    
+        # Apply optimizations to the queryset
         return store.optimize_queryset(queryset)
 
     def _get_type(self, field_def):
