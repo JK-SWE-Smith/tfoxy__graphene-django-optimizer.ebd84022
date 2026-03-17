@@ -77,7 +77,7 @@ class QueryOptimizer(object):
             graphql_schema = self._get_graphql_schema(self.root_info.schema)
             return graphql_schema.get_possible_types(graphql_type)
         else:
-            return (graphql_type,)
+            return ()
 
     def _get_base_model(self, graphql_types):
         models = tuple(t.graphene_type._meta.model for t in graphql_types)
