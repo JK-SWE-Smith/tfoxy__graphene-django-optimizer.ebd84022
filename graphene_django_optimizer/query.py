@@ -267,12 +267,13 @@ class QueryOptimizer(object):
         return True
 
     def _add_optimization_hints(self, source, target):
-        if source:
-            if not is_iterable(source):
-                source = (source,)
-            target += [
-                source_item for source_item in source if source_item not in target
-            ]
+        """Add optimization hints from source to target list."""
+        if not source:
+            return
+        if hasattr(source, "__iter__") and not isinstance(source, str):
+            target.extend(source)
+        else:
+            target.append(source)
 
     def _get_name_from_resolver(self, resolver):
         optimization_hints = self._get_optimization_hints(resolver)
