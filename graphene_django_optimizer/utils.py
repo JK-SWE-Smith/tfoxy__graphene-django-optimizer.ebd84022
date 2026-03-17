@@ -6,7 +6,12 @@ noop = lambda *args, **kwargs: None
 
 
 def is_iterable(obj):
-    return hasattr(obj, "__iter__") and not isinstance(obj, str)
+    """TODO: Implement this function"""
+    try:
+        iter(obj)
+        return True
+    except TypeError:
+        return False
 
 
 def get_field_def_compat(
