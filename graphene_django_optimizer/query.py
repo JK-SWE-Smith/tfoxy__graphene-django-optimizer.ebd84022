@@ -314,12 +314,11 @@ class QueryOptimizer(object):
         try:
             return model._meta.get_field(name)
         except FieldDoesNotExist:
-            descriptor = model.__dict__.get(name)
             if not descriptor:
                 return None
             return getattr(descriptor, "rel", None) or getattr(
                 descriptor, "related", None
-            )  # Django < 1.9
+            )
 
     def _is_foreign_key_id(self, model_field, name):
         return (
