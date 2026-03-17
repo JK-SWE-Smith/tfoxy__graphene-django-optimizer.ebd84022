@@ -13,7 +13,6 @@ def _normalize_hint_value(value):
         if not is_iterable(value):
             value = (value,)
         return_value = value
-        value = lambda *args, **kwargs: return_value
     return value
 
 
