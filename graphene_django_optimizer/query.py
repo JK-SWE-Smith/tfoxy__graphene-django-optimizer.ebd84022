@@ -73,11 +73,12 @@ class QueryOptimizer(object):
             return schema.graphql_schema
 
     def _get_possible_types(self, graphql_type):
+        """Get the possible types for a GraphQL interface or union type."""
         if isinstance(graphql_type, (GraphQLInterfaceType, GraphQLUnionType)):
-            graphql_schema = self._get_graphql_schema(self.root_info.schema)
-            return graphql_schema.get_possible_types(graphql_type)
-        else:
-            return (graphql_type,)
+            schema = self._get_graphql_schema(self.root_info.schema)
+            return graphql_type.get_possible_types(schema)
+        # For concrete types (not interfaces or unions), return the type itself in a list
+        return [graphql_type]
 
     def _get_base_model(self, graphql_types):
         models = tuple(t.graphene_type._meta.model for t in graphql_types)
