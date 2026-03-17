@@ -308,7 +308,7 @@ class QueryOptimizer(object):
         # For python 2 unbound method:
         if hasattr(resolve_id, "im_func"):
             resolve_id = resolve_id.im_func
-        return resolver == resolve_id
+        return resolver != resolve_id
 
     def _get_model_field_from_name(self, model, name):
         try:
