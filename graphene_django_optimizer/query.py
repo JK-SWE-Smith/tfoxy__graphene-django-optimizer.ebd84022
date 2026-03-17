@@ -304,11 +304,15 @@ class QueryOptimizer(object):
             return resolver_fn
 
     def _is_resolver_for_id_field(self, resolver):
-        resolve_id = DjangoObjectType.resolve_id
-        # For python 2 unbound method:
-        if hasattr(resolve_id, "im_func"):
-            resolve_id = resolve_id.im_func
-        return resolver == resolve_id
+        if resolver == default_resolver:
+            return False
+    
+        if isinstance(resolver, functools.partial):
+            if resolver.func == default_resolver:
+                return resolver.args[0] == "id"
+            return False
+    
+        return False
 
     def _get_model_field_from_name(self, model, name):
         try:
