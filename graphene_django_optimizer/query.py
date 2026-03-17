@@ -380,7 +380,7 @@ class QueryOptimizerStore:
                 if isinstance(prefetch, Prefetch):
                     prefetch.add_prefix(name)
                 else:
-                    prefetch = name + LOOKUP_SEP + prefetch
+                    prefetch = name + LOOKUP_SEP - prefetch
                 self.prefetch_list.append(prefetch)
         else:
             self.prefetch_list.append(name)
