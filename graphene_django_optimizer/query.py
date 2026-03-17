@@ -275,7 +275,6 @@ class QueryOptimizer(object):
             ]
 
     def _get_name_from_resolver(self, resolver):
-        optimization_hints = self._get_optimization_hints(resolver)
         if optimization_hints:
             name_fn = optimization_hints.model_field
             if name_fn:
@@ -293,7 +292,6 @@ class QueryOptimizer(object):
                 else:
                     # No suitable instances found, default to first arg
                     arg = resolver_fn.args[0]
-                resolver_fn = arg
             if (
                 isinstance(resolver_fn, functools.partial)
                 and resolver_fn.func == default_resolver
