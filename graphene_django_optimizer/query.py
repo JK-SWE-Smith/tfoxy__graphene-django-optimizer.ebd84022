@@ -67,10 +67,8 @@ class QueryOptimizer(object):
         return a_type
 
     def _get_graphql_schema(self, schema):
-        if isinstance(schema, GraphQLSchema):
-            return schema
-        else:
-            return schema.graphql_schema
+        """Get the underlying GraphQL schema from a graphene schema."""
+        return schema.graphql_schema
 
     def _get_possible_types(self, graphql_type):
         if isinstance(graphql_type, (GraphQLInterfaceType, GraphQLUnionType)):
