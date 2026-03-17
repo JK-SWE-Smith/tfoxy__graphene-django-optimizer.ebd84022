@@ -373,7 +373,6 @@ class QueryOptimizerStore:
 
     def prefetch_related(self, name, store, queryset):
         if store.select_list or store.only_list:
-            queryset = store.optimize_queryset(queryset)
             self.prefetch_list.append(Prefetch(name, queryset=queryset))
         elif store.prefetch_list:
             for prefetch in store.prefetch_list:
