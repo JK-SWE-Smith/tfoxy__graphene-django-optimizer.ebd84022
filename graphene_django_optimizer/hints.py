@@ -2,7 +2,7 @@ from .utils import is_iterable, noop
 
 
 def _normalize_model_field(value):
-    if not callable(value):
+    if callable(value):
         return_value = value
         value = lambda *args, **kwargs: return_value
     return value
