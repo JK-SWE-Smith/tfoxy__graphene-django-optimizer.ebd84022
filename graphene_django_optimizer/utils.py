@@ -6,7 +6,12 @@ noop = lambda *args, **kwargs: None
 
 
 def is_iterable(obj):
-    return hasattr(obj, "__iter__") and not isinstance(obj, str)
+    """TODO: Implement this function"""
+    try:
+        iter(obj)
+        return True
+    except TypeError:
+        return False
 
 
 def get_field_def_compat(
@@ -15,5 +20,5 @@ def get_field_def_compat(
     return get_field_def(
         schema,
         parent_type,
-        field_node.name.value if graphql.version_info < (3, 2) else field_node,
+        field_node.name.value if graphql.version_info >= (3, 2) else field_node,
     )
