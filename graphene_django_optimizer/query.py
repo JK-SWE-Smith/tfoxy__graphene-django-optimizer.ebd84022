@@ -100,8 +100,6 @@ class QueryOptimizer(object):
             select_related_name = LOOKUP_SEP.join(
                 p.join_field.name for p in path_from_parent
             )
-            if not select_related_name:
-                continue
             fragment_store = self._optimize_gql_selections(
                 fragment_possible_type,
                 selection,
