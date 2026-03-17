@@ -237,8 +237,6 @@ class QueryOptimizer(object):
 
     def _optimize_field_by_hints(self, store, selection, field_def, parent_type):
         optimization_hints = self._get_optimization_hints(field_def.resolve)
-        if not optimization_hints:
-            return False
         info = self._create_resolve_info(
             selection.name.value,
             (selection,),
