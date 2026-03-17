@@ -275,33 +275,29 @@ class QueryOptimizer(object):
             ]
 
     def _get_name_from_resolver(self, resolver):
-        optimization_hints = self._get_optimization_hints(resolver)
-        if optimization_hints:
-            name_fn = optimization_hints.model_field
-            if name_fn:
-                return name_fn()
-        if self._is_resolver_for_id_field(resolver):
-            return "id"
-        elif isinstance(resolver, functools.partial):
-            resolver_fn = resolver
-            if resolver_fn.func != default_resolver:
-                # Some resolvers have the partial function as the second
-                # argument.
-                for arg in resolver_fn.args:
-                    if isinstance(arg, (str, functools.partial)):
-                        break
-                else:
-                    # No suitable instances found, default to first arg
-                    arg = resolver_fn.args[0]
-                resolver_fn = arg
-            if (
-                isinstance(resolver_fn, functools.partial)
-                and resolver_fn.func == default_resolver
-            ):
-                return resolver_fn.args[0]
-            if self._is_resolver_for_id_field(resolver_fn):
-                return "id"
-            return resolver_fn
+        """TODO: Implement this function"""
+        # Return None for the default resolver
+        if resolver is default_resolver:
+            return None
+    
+        # Check if resolver has an 'attr' attribute (from graphene Field)
+        if hasattr(resolver, 'attr'):
+            return resolver.attr
+    
+        # Check if resolver is a functools.partial
+        if isinstance(resolver, functools.partial):
+            # For partial functions, check if the wrapped function has 'attr'
+            if hasattr(resolver.func, 'attr'):
+                return resolver.func.attr
+            # Check if there are positional args that might contain the field name
+            if resolver.args:
+                # The first argument might be the field name
+                first_arg = resolver.args[0]
+                if isinstance(first_arg, str):
+                    return first_arg
+    
+        # For other cases (lambdas, bound methods, etc.), return None
+        return None
 
     def _is_resolver_for_id_field(self, resolver):
         resolve_id = DjangoObjectType.resolve_id
