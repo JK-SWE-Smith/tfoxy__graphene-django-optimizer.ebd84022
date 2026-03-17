@@ -111,13 +111,45 @@ class QueryOptimizer(object):
         return store
 
     def handle_fragment_spread(self, store, name, field_type):
-        fragment = self.root_info.fragments[name]
-        fragment_store = self._optimize_gql_selections(
-            field_type,
-            fragment,
-            # parent_type,
-        )
-        store.append(fragment_store)
+        """Handle fragment spread nodes by resolving the fragment and optimizing selections."""
+        # Get the fragment definition from the info object
+        fragment_def = self.root_info.fragments.get(name)
+        if not fragment_def:
+            return store
+    
+        # Get the type condition from the fragment definition
+        if not fragment_def.type_condition:
+            return store
+    
+        fragment_type_name = fragment_def.type_condition.name.value
+        schema = self.root_info.schema
+        graphql_schema = self._get_graphql_schema(schema)
+        fragment_type = graphql_schema.get_type(fragment_type_name)
+    
+        # Get the parent type's possible types to determine the parent model
+        graphql_type = graphql_schema.get_type(field_type.name)
+        possible_types = self._get_possible_types(graphql_type)
+    
+        # Get the fragment's possible types
+        fragment_possible_types = self._get_possible_types(fragment_type)
+    
+        for fragment_possible_type in fragment_possible_types:
+            fragment_model = fragment_possible_type.graphene_type._meta.model
+            parent_model = self._get_base_model(possible_types)
+            if not parent_model:
+                continue
+            path_from_parent = _get_path_from_parent(fragment_model._meta, parent_model)
+            select_related_name = LOOKUP_SEP.join(
+                p.join_field.name for p in path_from_parent
+            )
+            if not select_related_name:
+                continue
+            fragment_store = self._optimize_gql_selections(
+                fragment_possible_type,
+                fragment_def,
+            )
+            store.select_related(select_related_name, fragment_store)
+        return store
 
     def _optimize_gql_selections(self, field_type, field_ast):
         store = QueryOptimizerStore(
