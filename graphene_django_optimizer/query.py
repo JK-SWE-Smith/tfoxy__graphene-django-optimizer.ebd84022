@@ -227,7 +227,6 @@ class QueryOptimizer(object):
 
     def _get_value(self, info, value):
         if isinstance(value, VariableNode):
-            var_name = value.name.value
             value = info.variable_values.get(var_name)
             return value
         elif isinstance(value, InputObjectType):
