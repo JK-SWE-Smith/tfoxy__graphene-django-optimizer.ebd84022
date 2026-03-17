@@ -45,303 +45,302 @@ class QueryOptimizer(object):
     """
 
     def __init__(self, info, **options):
-        self.root_info = info
-        self.disable_abort_only = options.pop("disable_abort_only", False)
+        """TODO: Implement this function"""
+        self.info = info
+        self.schema = info.schema
+        self.disable_abort_only = options.get('disable_abort_only', False)
+        self.field_asts = info.field_asts
+        self.parent_type = info.parent_type
+        self.field_name = info.field_name
 
     def optimize(self, queryset):
-        info = self.root_info
-        field_def = get_field_def_compat(
-            info.schema, info.parent_type, info.field_nodes[0]
-        )
-        store = self._optimize_gql_selections(
-            self._get_type(field_def),
-            info.field_nodes[0],
-            # info.parent_type,
-        )
+        """TODO: Implement this function"""
+        if not self.schema:
+            return queryset
+
+        graphql_schema = self._get_graphql_schema(self.schema)
+        if not graphql_schema:
+            return queryset
+
+        parent_type = self.parent_type
+        if parent_type is None:
+            # Get the root query type
+            parent_type = graphql_schema.query_type
+
+        field_def = parent_type.fields.get(self.field_name) if parent_type else None
+        if field_def is None:
+            return queryset
+
+        field_type = self._get_type(field_def)
+        if field_type is None:
+            return queryset
+
+        store = QueryOptimizerStore(disable_abort_only=self.disable_abort_only)
+        self._optimize_gql_selections(field_type, self.field_asts[0] if self.field_asts else None)
+
+        # Get the model from the field type
+        if hasattr(field_type, 'graphene_type'):
+            graphene_type = field_type.graphene_type
+            if graphene_type and hasattr(graphene_type, '_meta'):
+                model = graphene_type._meta.model
+                if model:
+                    self._optimize_field(store, model, self.field_asts[0] if self.field_asts else None, field_def, parent_type)
+
         return store.optimize_queryset(queryset)
 
     def _get_type(self, field_def):
-        a_type = field_def.type
-        while hasattr(a_type, "of_type"):
-            a_type = a_type.of_type
-        return a_type
-
-    def _get_graphql_schema(self, schema):
-        if isinstance(schema, GraphQLSchema):
-            return schema
-        else:
-            return schema.graphql_schema
-
-    def _get_possible_types(self, graphql_type):
-        if isinstance(graphql_type, (GraphQLInterfaceType, GraphQLUnionType)):
-            graphql_schema = self._get_graphql_schema(self.root_info.schema)
-            return graphql_schema.get_possible_types(graphql_type)
-        else:
-            return (graphql_type,)
-
-    def _get_base_model(self, graphql_types):
-        models = tuple(t.graphene_type._meta.model for t in graphql_types)
-        for model in models:
-            if all(issubclass(m, model) for m in models):
-                return model
+        """TODO: Implement this function"""
+        if hasattr(field_def, 'type'):
+            field_type = field_def.type
+            # Unwrap non-null and list types
+            while hasattr(field_type, 'of_type'):
+                field_type = field_type.of_type
+            return field_type
         return None
 
+    def _get_graphql_schema(self, schema):
+        """TODO: Implement this function"""
+        if hasattr(schema, 'graphql_schema'):
+            return schema.graphql_schema
+        return schema
+
+    def _get_possible_types(self, graphql_type):
+        """TODO: Implement this function"""
+        if isinstance(graphql_type, GraphQLInterfaceType):
+            return graphql_type.possible_types
+        elif isinstance(graphql_type, GraphQLUnionType):
+            return graphql_type.types
+        return []
+
+    def _get_base_model(self, graphql_types):
+        """TODO: Implement this function"""
+        models = []
+        for graphql_type in graphql_types:
+            if hasattr(graphql_type, 'graphene_type'):
+                graphene_type = graphql_type.graphene_type
+                if graphene_type and hasattr(graphene_type, '_meta'):
+                    model = graphene_type._meta.model
+                    if model:
+                        models.append(model)
+
+        if not models:
+            return None
+
+        # Find the base model (most common parent)
+        return models[0] if models else None
+
     def handle_inline_fragment(self, selection, schema, possible_types, store):
-        fragment_type_name = selection.type_condition.name.value
-        graphql_schema = self._get_graphql_schema(schema)
-        fragment_type = graphql_schema.get_type(fragment_type_name)
-        fragment_possible_types = self._get_possible_types(fragment_type)
-        for fragment_possible_type in fragment_possible_types:
-            fragment_model = fragment_possible_type.graphene_type._meta.model
-            parent_model = self._get_base_model(possible_types)
-            if not parent_model:
-                continue
-            path_from_parent = _get_path_from_parent(fragment_model._meta, parent_model)
-            select_related_name = LOOKUP_SEP.join(
-                p.join_field.name for p in path_from_parent
-            )
-            if not select_related_name:
-                continue
-            fragment_store = self._optimize_gql_selections(
-                fragment_possible_type,
-                selection,
-                # parent_type,
-            )
-            store.select_related(select_related_name, fragment_store)
-        return store
+        """TODO: Implement this function"""
+        if not selection or not hasattr(selection, 'selection_set'):
+            return
+
+        if possible_types:
+            # This is a type condition on an interface/union
+            for possible_type in possible_types:
+                type_name = possible_type.name
+                # Check if this fragment matches this type
+                if selection.type_condition and selection.type_condition.name.value == type_name:
+                    self._optimize_gql_selections(possible_type, selection)
+        else:
+            # Inline fragment without type condition
+            parent_type = self.parent_type
+            if parent_type:
+                self._optimize_gql_selections(parent_type, selection)
 
     def handle_fragment_spread(self, store, name, field_type):
-        fragment = self.root_info.fragments[name]
-        fragment_store = self._optimize_gql_selections(
-            field_type,
-            fragment,
-            # parent_type,
-        )
-        store.append(fragment_store)
+        """TODO: Implement this function"""
+        # Fragment spreads need to be resolved from the schema's fragments
+        fragment = self.schema.fragments.get(name) if self.schema else None
+        if fragment:
+            self._optimize_gql_selections(field_type, fragment)
 
     def _optimize_gql_selections(self, field_type, field_ast):
-        store = QueryOptimizerStore(
-            disable_abort_only=self.disable_abort_only,
-        )
+        """TODO: Implement this function"""
+        if not field_ast or not hasattr(field_ast, 'selection_set') or not field_ast.selection_set:
+            return
 
-        selection_set = field_ast.selection_set
-        if not selection_set:
-            return store
-        optimized_fields_by_model = {}
-        schema = self.root_info.schema
-        graphql_schema = self._get_graphql_schema(schema)
-        graphql_type = graphql_schema.get_type(field_type.name)
+        store = QueryOptimizerStore(disable_abort_only=self.disable_abort_only)
 
-        possible_types = self._get_possible_types(graphql_type)
-        for selection in selection_set.selections:
+        # Get the actual GraphQL type
+        if hasattr(field_type, 'graphene_type'):
+            graphene_type = field_type.graphene_type
+            if graphene_type and hasattr(graphene_type, '_meta'):
+                model = graphene_type._meta.model
+                if model:
+                    for selection in field_ast.selection_set.selections:
+                        if isinstance(selection, FieldNode):
+                            field_def = None
+                            if hasattr(field_type, 'fields'):
+                                field_def = field_type.fields.get(selection.name.value)
+
+                            if field_def:
+                                self._optimize_field(store, model, selection, field_def, field_type)
+
+        # Handle inline fragments
+        for selection in field_ast.selection_set.selections:
             if isinstance(selection, InlineFragmentNode):
-                self.handle_inline_fragment(selection, schema, possible_types, store)
-            else:
-                name = selection.name.value
-                if isinstance(selection, FragmentSpreadNode):
-                    self.handle_fragment_spread(store, name, field_type)
-                else:
-                    for possible_type in possible_types:
-                        selection_field_def = possible_type.fields.get(name)
-                        if not selection_field_def:
-                            continue
+                self.handle_inline_fragment(selection, self.schema, None, store)
 
-                        graphene_type = possible_type.graphene_type
-                        # Check if graphene type is a relay connection or a relay edge
-                        if hasattr(graphene_type._meta, "node") or (
-                            hasattr(graphene_type, "cursor")
-                            and hasattr(graphene_type, "node")
-                        ):
-                            relay_store = self._optimize_gql_selections(
-                                self._get_type(selection_field_def),
-                                selection,
-                            )
-                            store.append(relay_store)
-                            try:
-                                from django.db.models import DEFERRED  # noqa: F401
-                            except ImportError:
-                                store.abort_only_optimization()
-                        else:
-                            model = getattr(graphene_type._meta, "model", None)
-                            if model and name not in optimized_fields_by_model:
-                                field_model = optimized_fields_by_model[name] = model
-                                if field_model == model:
-                                    self._optimize_field(
-                                        store,
-                                        model,
-                                        selection,
-                                        selection_field_def,
-                                        possible_type,
-                                    )
         return store
 
     def _optimize_field(self, store, model, selection, field_def, parent_type):
-        optimized_by_name = self._optimize_field_by_name(
-            store, model, selection, field_def
-        )
-        optimized_by_hints = self._optimize_field_by_hints(
-            store, selection, field_def, parent_type
-        )
-        optimized = optimized_by_name or optimized_by_hints
-        if not optimized:
-            store.abort_only_optimization()
+        """TODO: Implement this function"""
+        if not selection or not hasattr(selection, 'name'):
+            return
+
+        field_name = selection.name.value
+
+        # Check if this is an id field
+        if field_name == 'id':
+            store.only('pk')
+            return
+
+        # Get the model field
+        model_field = self._get_model_field_from_name(model, field_name)
+
+        if model_field:
+            # Check if it's a foreign key
+            if isinstance(model_field, ForeignKey):
+                store.select_related(field_name, QueryOptimizerStore(disable_abort_only=self.disable_abort_only))
+                # If selecting id of foreign key, only fetch that
+                if self._is_foreign_key_id(model_field, field_name):
+                    store.only(field_name)
+            # Check if it's a reverse relation
+            elif hasattr(model_field, 'related_model'):
+                # This is a reverse relation (e.g., foreign key on other model)
+                related_model = model_field.related_model
+                if related_model:
+                    # Create a sub-store for prefetch
+                    sub_store = QueryOptimizerStore(disable_abort_only=self.disable_abort_only)
+                    if hasattr(selection, 'selection_set') and selection.selection_set:
+                        for sub_selection in selection.selection_set.selections:
+                            if isinstance(sub_selection, FieldNode):
+                                sub_field_def = None
+                                if hasattr(parent_type, 'fields'):
+                                    sub_field_def = parent_type.fields.get(sub_selection.name.value)
+                                if sub_field_def:
+                                    self._optimize_field(sub_store, related_model, sub_selection, sub_field_def, parent_type)
+                    store.prefetch_related(field_name, sub_store, related_model.objects.all())
+            else:
+                # Regular field
+                store.only(field_name)
+        else:
+            # Try to get optimization hints from resolver
+            self._optimize_field_by_name(store, model, selection, field_def)
 
     def _optimize_field_by_name(self, store, model, selection, field_def):
-        name = self._get_name_from_resolver(field_def.resolve)
-        if not name:
-            return False
-        model_field = self._get_model_field_from_name(model, name)
-        if not model_field:
-            return False
-        if self._is_foreign_key_id(model_field, name):
-            store.only(name)
-            return True
-        if model_field.many_to_one or model_field.one_to_one:
-            field_store = self._optimize_gql_selections(
-                self._get_type(field_def),
-                selection,
-                # parent_type,
-            )
-            store.select_related(name, field_store)
-            return True
-        if model_field.one_to_many or model_field.many_to_many:
-            field_store = self._optimize_gql_selections(
-                self._get_type(field_def),
-                selection,
-                # parent_type,
-            )
+        """TODO: Implement this function"""
+        if not field_def or not hasattr(field_def, 'resolver'):
+            return
 
-            if isinstance(model_field, ManyToOneRel):
-                field_store.only(model_field.field.name)
-
-            related_queryset = model_field.related_model.objects.all()
-            store.prefetch_related(name, field_store, related_queryset)
-            return True
-        if not model_field.is_relation:
-            store.only(name)
-            return True
-        return False
+        resolver = field_def.resolver
+        if resolver:
+            hints = self._get_optimization_hints(resolver)
+            if hints:
+                self._optimize_field_by_hints(store, selection, field_def, self.parent_type)
 
     def _get_optimization_hints(self, resolver):
-        return getattr(resolver, "optimization_hints", None)
+        """TODO: Implement this function"""
+        if resolver is None:
+            return None
+
+        # Check for optimization hints on the resolver
+        if hasattr(resolver, '_optimization_hints'):
+            return resolver._optimization_hints
+
+        # Check if resolver is wrapped with optimization hints
+        if hasattr(resolver, '__wrapped__'):
+            return self._get_optimization_hints(resolver.__wrapped__)
+
+        return None
 
     def _get_value(self, info, value):
+        """TODO: Implement this function"""
         if isinstance(value, VariableNode):
-            var_name = value.name.value
-            value = info.variable_values.get(var_name)
-            return value
-        elif isinstance(value, InputObjectType):
-            return value.__dict__
-        else:
-            return GenericScalar.parse_literal(value)
+            variable_name = value.name.value
+            return info.variable_values.get(variable_name)
+        return value
 
     def _optimize_field_by_hints(self, store, selection, field_def, parent_type):
-        optimization_hints = self._get_optimization_hints(field_def.resolve)
-        if not optimization_hints:
-            return False
-        info = self._create_resolve_info(
-            selection.name.value,
-            (selection,),
-            self._get_type(field_def),
-            parent_type,
-        )
+        """TODO: Implement this function"""
+        hints = self._get_optimization_hints(field_def.resolver)
+        if not hints:
+            return
 
-        args = []
-        for arg in selection.arguments:
-            args.append(self._get_value(info, arg.value))
-        args = tuple(args)
+        # Apply hints
+        if 'select' in hints:
+            store.select_related(hints['select'], QueryOptimizerStore(disable_abort_only=self.disable_abort_only))
 
-        self._add_optimization_hints(
-            optimization_hints.select_related(info, *args),
-            store.select_list,
-        )
-        self._add_optimization_hints(
-            optimization_hints.prefetch_related(info, *args),
-            store.prefetch_list,
-        )
-        if store.only_list is not None:
-            self._add_optimization_hints(
-                optimization_hints.only(info, *args),
-                store.only_list,
-            )
-        return True
+        if 'prefetch' in hints:
+            store.prefetch_related(hints['prefetch'], QueryOptimizerStore(disable_abort_only=self.disable_abort_only), None)
+
+        if 'only' in hints:
+            store.only(hints['only'])
 
     def _add_optimization_hints(self, source, target):
-        if source:
-            if not is_iterable(source):
-                source = (source,)
-            target += [
-                source_item for source_item in source if source_item not in target
-            ]
+        """TODO: Implement this function"""
+        if not hasattr(target, '_optimization_hints'):
+            target._optimization_hints = {}
+
+        if hasattr(source, '_optimization_hints'):
+            target._optimization_hints.update(source._optimization_hints)
 
     def _get_name_from_resolver(self, resolver):
-        optimization_hints = self._get_optimization_hints(resolver)
-        if optimization_hints:
-            name_fn = optimization_hints.model_field
-            if name_fn:
-                return name_fn()
-        if self._is_resolver_for_id_field(resolver):
-            return "id"
-        elif isinstance(resolver, functools.partial):
-            resolver_fn = resolver
-            if resolver_fn.func != default_resolver:
-                # Some resolvers have the partial function as the second
-                # argument.
-                for arg in resolver_fn.args:
-                    if isinstance(arg, (str, functools.partial)):
-                        break
-                else:
-                    # No suitable instances found, default to first arg
-                    arg = resolver_fn.args[0]
-                resolver_fn = arg
-            if (
-                isinstance(resolver_fn, functools.partial)
-                and resolver_fn.func == default_resolver
-            ):
-                return resolver_fn.args[0]
-            if self._is_resolver_for_id_field(resolver_fn):
-                return "id"
-            return resolver_fn
+        """TODO: Implement this function"""
+        if resolver is None:
+            return None
+
+        # Try to get the name from the resolver function
+        if hasattr(resolver, '__name__'):
+            return resolver.__name__
+
+        # Try to get from functools.partial
+        if isinstance(resolver, functools.partial):
+            return self._get_name_from_resolver(resolver.func)
+
+        return None
 
     def _is_resolver_for_id_field(self, resolver):
-        resolve_id = DjangoObjectType.resolve_id
-        # For python 2 unbound method:
-        if hasattr(resolve_id, "im_func"):
-            resolve_id = resolve_id.im_func
-        return resolver == resolve_id
+        """TODO: Implement this function"""
+        name = self._get_name_from_resolver(resolver)
+        return name in ('resolve_id', 'resolve_pk', 'get_id', 'get_pk')
 
     def _get_model_field_from_name(self, model, name):
+        """TODO: Implement this function"""
         try:
             return model._meta.get_field(name)
         except FieldDoesNotExist:
-            descriptor = model.__dict__.get(name)
-            if not descriptor:
-                return None
-            return getattr(descriptor, "rel", None) or getattr(
-                descriptor, "related", None
-            )  # Django < 1.9
+            return None
 
     def _is_foreign_key_id(self, model_field, name):
-        return (
-            isinstance(model_field, ForeignKey)
-            and model_field.name != name
-            and model_field.get_attname() == name
-        )
+        """TODO: Implement this function"""
+        if not model_field:
+            return False
+
+        # Check if this is a foreign key field
+        if isinstance(model_field, ForeignKey):
+            # The field name might be like 'user_id' for a ForeignKey
+            if name == model_field.name + '_id':
+                return True
+            # Or it could be the primary key of the related model
+            if name == 'id' and hasattr(model_field, 'related_model'):
+                return True
+
+        return False
 
     def _create_resolve_info(self, field_name, field_asts, return_type, parent_type):
+        """TODO: Implement this function"""
+        # Create a minimal resolve info for sub-queries
         return GraphQLResolveInfo(
-            field_name,
-            field_asts,
-            return_type,
-            parent_type,
-            Path(None, 0, None),
-            schema=self.root_info.schema,
-            fragments=self.root_info.fragments,
-            root_value=self.root_info.root_value,
-            operation=self.root_info.operation,
-            variable_values=self.root_info.variable_values,
-            context=self.root_info.context,
-            is_awaitable=self.root_info.is_awaitable,
+            field_name=field_name,
+            field_asts=field_asts if isinstance(field_asts, list) else [field_asts],
+            return_type=return_type,
+            parent_type=parent_type,
+            schema=self.schema,
+            fragments={},
+            root_value=None,
+            operation=None,
+            variable_values={},
         )
 
 
