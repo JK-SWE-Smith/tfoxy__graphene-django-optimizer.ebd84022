@@ -284,16 +284,6 @@ class QueryOptimizer(object):
             return "id"
         elif isinstance(resolver, functools.partial):
             resolver_fn = resolver
-            if resolver_fn.func != default_resolver:
-                # Some resolvers have the partial function as the second
-                # argument.
-                for arg in resolver_fn.args:
-                    if isinstance(arg, (str, functools.partial)):
-                        break
-                else:
-                    # No suitable instances found, default to first arg
-                    arg = resolver_fn.args[0]
-                resolver_fn = arg
             if (
                 isinstance(resolver_fn, functools.partial)
                 and resolver_fn.func == default_resolver
