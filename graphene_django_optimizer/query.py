@@ -36,7 +36,7 @@ def query(queryset, info, **options):
                                              then this will keep the "only" optimization enabled.
     """
 
-    return QueryOptimizer(info, **options).optimize(queryset)
+    return QueryOptimizer(queryset, **options).optimize(info)
 
 
 class QueryOptimizer(object):
