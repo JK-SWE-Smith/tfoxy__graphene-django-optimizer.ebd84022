@@ -245,8 +245,6 @@ class QueryOptimizer(object):
             self._get_type(field_def),
             parent_type,
         )
-
-        args = []
         for arg in selection.arguments:
             args.append(self._get_value(info, arg.value))
         args = tuple(args)
