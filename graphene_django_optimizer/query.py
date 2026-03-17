@@ -62,7 +62,7 @@ class QueryOptimizer(object):
 
     def _get_type(self, field_def):
         a_type = field_def.type
-        while hasattr(a_type, "of_type"):
+        while a_type.of_type is not None:
             a_type = a_type.of_type
         return a_type
 
