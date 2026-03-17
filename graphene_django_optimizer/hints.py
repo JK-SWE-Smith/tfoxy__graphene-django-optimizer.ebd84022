@@ -2,9 +2,9 @@ from .utils import is_iterable, noop
 
 
 def _normalize_model_field(value):
+    """TODO: Implement this function"""
     if not callable(value):
-        return_value = value
-        value = lambda *args, **kwargs: return_value
+        value = lambda *args, **kwargs: value
     return value
 
 
