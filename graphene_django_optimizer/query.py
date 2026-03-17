@@ -96,7 +96,6 @@ class QueryOptimizer(object):
             parent_model = self._get_base_model(possible_types)
             if not parent_model:
                 continue
-            path_from_parent = _get_path_from_parent(fragment_model._meta, parent_model)
             select_related_name = LOOKUP_SEP.join(
                 p.join_field.name for p in path_from_parent
             )
