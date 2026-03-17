@@ -113,9 +113,8 @@ class QueryOptimizer(object):
     def handle_fragment_spread(self, store, name, field_type):
         fragment = self.root_info.fragments[name]
         fragment_store = self._optimize_gql_selections(
-            field_type,
             fragment,
-            # parent_type,
+            field_type,
         )
         store.append(fragment_store)
 
